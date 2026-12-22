@@ -24,7 +24,15 @@ export interface PrefetchBuilderSchema extends JsonObject {
   fallbackLocalesMap?: {[locale: string]: string};
 
   /**
-   * Path to the folder of ngsw.json in the production build output.
+   * Glob patterns, relative to the build output folder, of the files to prefetch (e.g. `["*.js", "*.css", "!*.map"]`).
+   * A pattern starting with `!` excludes the matching files, and the whole content of the matching folders (e.g. `!media`).
+   * `ngxPrefetch.js`, its source map, `ngsw.json` and `3rdpartylicenses.txt` are always excluded.
+   * When set, `ngsw.json` is not read, so the Angular Service Worker is not required. If not defined, `ngsw.json` is used.
+   */
+  resources?: string[];
+
+  /**
+   * Path to the build output folder (where `ngsw.json` is read when `resources` is not set).
    * If not defined, will try to compute it from the executor options.
    */
   outputPath?: string;

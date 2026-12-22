@@ -9,7 +9,7 @@ Then the build process creates the manifest file `ngsw.json` in the `dist` folde
 Before all, if the mandatory options are provided and verified, the production output folder is retrieved.
 Then the creation of the builder consists of four steps:
 
-1. The first step is to read the `ngsw.json` file. This allows to create an array of resources based on the asset groups that have the `installMode` set to `prefetch`.
+1. The first step is to create the array of resources. By default, the `ngsw.json` file is read and the resources are the urls of the asset groups that have the `installMode` set to `prefetch`. If the `resources` option is set, `ngsw.json` is not read and the resources are the files of the production output folder matching the glob patterns.
 2. The second step is to read the prefetch [Mustache](https://mustache.github.io/) template file. This template is rendered in JavaScript using the object of variables that is passed as a parameter.
 3. The third step is to write the prefetch JS script using the previous template.
 4. The fourth step is to create a Compiler by bundling the JS file for usage in a browser using [webpack](https://webpack.js.org/).
@@ -20,7 +20,7 @@ When this compiler is run successfully, a new file `ngxPrefetch.js` is created i
 
 ### Static content
 
-The `ngxPrefetch.js` file contains a list of static resources that the Angular service worker should cache based on the `ngsw-config.json` file.
+The `ngxPrefetch.js` file contains a list of static resources. By default, they are the ones that the Angular service worker should cache based on the `ngsw-config.json` file. If the `resources` option is set, they are the files matching its glob patterns.
 The path where these resources are hosted can be defined in the [builder options](../README.md#builder-options) otherwise the default path is next to the `ngxPrefetch.js` file, on the same server.
 
 ### Localization
