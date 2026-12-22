@@ -1,7 +1,6 @@
 name: Build and test
 
 on:
-  push:
   pull_request:
     branches:
       - master
@@ -10,9 +9,6 @@ on:
 
 jobs:
   test:
-    # Branches of this repository are already covered by the push event.
-    # Only run on pull_request for PRs coming from forks to avoid duplicate runs.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
