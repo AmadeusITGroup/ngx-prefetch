@@ -2,6 +2,13 @@ name: Build and test
 
 on:
   push:
+    branches:
+      - master
+      - 'release/*'
+  pull_request:
+    branches:
+      - master
+      - 'release/*'
   workflow_dispatch:
 
 jobs:
@@ -39,5 +46,5 @@ jobs:
       - name: End to End tests
         run: |
           cd examples/my-ngsw-app
-          npx playwright install chromium
+          npx playwright install --with-deps chromium
           npm run test:e2e
