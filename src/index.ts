@@ -65,6 +65,14 @@ export function getResArrayFromGlobs(folder: string, patterns: string[]): string
 }
 
 /**
+ * Normalize the `localizationPattern` option to a list of patterns without leading slashes.
+ * @param localizationPattern pattern or list of patterns
+ */
+export function getLocalizationPatterns(localizationPattern: string | string[]): string[] {
+  return ([] as string[]).concat(localizationPattern).map((pattern) => pattern.replace(/^\/+/, ''));
+}
+
+/**
  * @param options prefetch Builder Options
  * @param allowedOptions list of allowed options for Builder configuration
  */
@@ -173,7 +181,7 @@ export default createBuilder<PrefetchBuilderSchema>(async (options, context): Pr
     resourceArray: JSON.stringify(resourceArray),
     prefetchConfig: JSON.stringify(filterOptions(options, configOptions)),
     staticsFullPath: options.staticsFullPath,
-    localizationPattern: options.localizationPattern.replace(/^\/+/, '')
+    localizationPatterns: JSON.stringify(getLocalizationPatterns(options.localizationPattern))
   };
   const prefetchJs = Mustache.render(prefetchTemplate, variables);
 

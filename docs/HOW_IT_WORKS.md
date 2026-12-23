@@ -28,7 +28,7 @@ The path where these resources are hosted can be defined in the [builder options
 In addition to the static content, the localization file can be prefetched in order to have the language information while performing the prefetch.
 
 It is possible to set the language value at runtime by searching for `{LANG}` and replacing it on the server side. 
-Then the `localization pattern` can be set in the [builder options](../README.md#builder-options) to get the relative path of the localization file.
+Then the `localization pattern` can be set in the [builder options](../README.md#builder-options) to get the relative path of the localization file (or the list of paths if there are several files per language).
 
 ### Dynamic content
 
