@@ -22,12 +22,16 @@
     document.head.appendChild(res);
   }
 
-  function addLocalizationFile(locPattern) {
-    if (dynamicContentFiles.includes(locPattern)) {
-      resList.push(locPattern);
+  function addLocalizationFile(locFile) {
+    if (dynamicContentFiles.includes(locFile)) {
+      resList.push(locFile);
       return true;
     }
     return false;
+  }
+
+  function getLocalizationFile(pattern, lang) {
+    return pattern.replace(/\$\{language\}/g, () => lang);
   }
 
   var resList = {{{resourceArray}}};
@@ -54,37 +58,37 @@
 
   var language = '{LANG}';
   var languageKey = 'LANG';
+  var localizationPatterns = {{{localizationPatterns}}};
   if (language !== `{${languageKey}}` && /^([a-z]{2,3})(-([A-Z]{2}|[A-Za-z]{4,5}))?$/.test(language)) {
-    if (hasDynamicContent && dynamicContentFiles) {
-      if (dynamicContentFiles.includes(`{{{localizationPattern}}}`)) {
-        resList.push(`{{{localizationPattern}}}`);
-      } else if (prefetchConfig.fallbackLocalesMap) {
-        var fallback = false;
-        var inputLanguage = language;
-        if (prefetchConfig.fallbackLocalesMap[inputLanguage]) {
-          language = prefetchConfig.fallbackLocalesMap[inputLanguage];
-          fallback = addLocalizationFile(`{{{localizationPattern}}}`);
-        }
-        if (!fallback && inputLanguage.includes('-')) {
-          language = inputLanguage.split('-')[0];
-          if (prefetchConfig.fallbackLocalesMap[language]) {
-            language = prefetchConfig.fallbackLocalesMap[language];
-            fallback = addLocalizationFile(`{{{localizationPattern}}}`);
+    var inputLanguage = language;
+    localizationPatterns.forEach(function(pattern) {
+      if (hasDynamicContent && dynamicContentFiles) {
+        if (dynamicContentFiles.includes(getLocalizationFile(pattern, inputLanguage))) {
+          resList.push(getLocalizationFile(pattern, inputLanguage));
+        } else if (prefetchConfig.fallbackLocalesMap) {
+          var fallback = false;
+          if (prefetchConfig.fallbackLocalesMap[inputLanguage]) {
+            fallback = addLocalizationFile(getLocalizationFile(pattern, prefetchConfig.fallbackLocalesMap[inputLanguage]));
           }
-        }
-        if (!fallback && prefetchConfig.fallbackLocalesMap['*']) {
-          language = prefetchConfig.fallbackLocalesMap['*'];
-          fallback = addLocalizationFile(`{{{localizationPattern}}}`);
-        }
-        if (!fallback) {
-          console.warn('Language, fallback language, and default language not found in dynamic content files.')
+          if (!fallback && inputLanguage.includes('-')) {
+            var shortLanguage = inputLanguage.split('-')[0];
+            if (prefetchConfig.fallbackLocalesMap[shortLanguage]) {
+              fallback = addLocalizationFile(getLocalizationFile(pattern, prefetchConfig.fallbackLocalesMap[shortLanguage]));
+            }
+          }
+          if (!fallback && prefetchConfig.fallbackLocalesMap['*']) {
+            fallback = addLocalizationFile(getLocalizationFile(pattern, prefetchConfig.fallbackLocalesMap['*']));
+          }
+          if (!fallback) {
+            console.warn('Language, fallback language, and default language not found in dynamic content files: ' + getLocalizationFile(pattern, inputLanguage))
+          }
+        } else {
+          console.warn('Language not found in dynamic content files: ' + getLocalizationFile(pattern, inputLanguage))
         }
       } else {
-        console.warn('Language not found in dynamic content files.')
+        resList.push('/' + getLocalizationFile(pattern, inputLanguage));
       }
-    } else {
-      resList.push(`/{{{localizationPattern}}}`);
-    }
+    });
   }
 
   resList.forEach(function(resource) {

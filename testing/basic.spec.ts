@@ -1,7 +1,9 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import {filterOptions, getResArray, getResArrayFromGlobs} from '../src';
+import * as vm from 'vm';
+import * as Mustache from 'mustache';
+import {filterOptions, getLocalizationPatterns, getResArray, getResArrayFromGlobs} from '../src';
 import {lazyAndPrefetchAssetGroups, prefetchInputAssetGroup} from './mocks';
 
 describe('Prefetch builder', () => {
@@ -115,6 +117,77 @@ describe('Prefetch builder', () => {
         crossorigin: true
       };
       expect(filterOptions(inputOptions, ['crossorigin', 'resourceTypes'])).toEqual(expectedBuilderConfig);
+    });
+  });
+
+  describe('getLocalizationPatterns', () => {
+    test('should wrap a single pattern in a list', () => {
+      expect(getLocalizationPatterns('localizations/${language}.json')).toEqual(['localizations/${language}.json']);
+    });
+
+    test('should remove the leading slashes of every pattern', () => {
+      expect(getLocalizationPatterns(['/a/${language}.json', '//b/${language}.json']))
+        .toEqual(['a/${language}.json', 'b/${language}.json']);
+    });
+  });
+
+  describe('localization patterns in the generated script', () => {
+    const template = fs.readFileSync(path.join(__dirname, '../src/templates/prefetch.mustache'), {encoding: 'utf-8'});
+
+    const run = (localizationPatterns: string[], placeholders: {[key: string]: string}, config: object = {}) => {
+      let script = Mustache.render(template, {
+        resourceArray: '[]',
+        prefetchConfig: JSON.stringify(config),
+        staticsFullPath: 'https://static',
+        localizationPatterns: JSON.stringify(localizationPatterns)
+      });
+      Object.entries(placeholders).forEach(([key, value]) => script = script.replace(`'{${key}}'`, `'${value}'`));
+      const hrefs: string[] = [];
+      const document = {
+        createElement: () => ({setAttribute: (): void => undefined}),
+        head: {appendChild: (link: {href: string}) => hrefs.push(link.href)}
+      };
+      vm.runInNewContext(script, {document, console});
+      return hrefs;
+    };
+
+    test('should prefetch every localization file of the language', () => {
+      expect(run(['assets/i18n/${language}.json', 'assets/i18n/taxes/${language}.json'], {LANG: 'fr'}))
+        .toEqual(['https://static/assets/i18n/fr.json', 'https://static/assets/i18n/taxes/fr.json']);
+    });
+
+    test('should prefetch nothing if the language is not set', () => {
+      expect(run(['assets/i18n/${language}.json'], {})).toEqual([]);
+    });
+
+    test('should apply the fallback locale to each localization file found in the dynamic content', () => {
+      const files = JSON.stringify(['l/en.json', 't/en.json']);
+      expect(run(['l/${language}.json', 't/${language}.json'],
+        {LANG: 'en-GB', DYNAMIC_CONTENT_PATH: 'https://dyn', DYNAMIC_CONTENT_FILES: files},
+        {fallbackLocalesMap: {en: 'en'}}))
+        .toEqual(['https://dyn/l/en.json', 'https://dyn/t/en.json']);
+    });
+
+    test('should resolve the fallback of each localization file independently', () => {
+      const files = JSON.stringify(['l/fr-CA.json', 't/fr-FR.json', 'g/en.json']);
+      expect(run(['l/${language}.json', 't/${language}.json', 'g/${language}.json'],
+        {LANG: 'fr-CA', DYNAMIC_CONTENT_PATH: 'https://dyn', DYNAMIC_CONTENT_FILES: files},
+        {fallbackLocalesMap: {fr: 'fr-FR', '*': 'en'}}))
+        .toEqual(['https://dyn/l/fr-CA.json', 'https://dyn/t/fr-FR.json', 'https://dyn/g/en.json']);
+    });
+
+    test('should still prefetch the other localization files when one is not found', () => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      try {
+        const files = JSON.stringify(['l/en.json']);
+        expect(run(['l/${language}.json', 'missing/${language}.json'],
+          {LANG: 'en', DYNAMIC_CONTENT_PATH: 'https://dyn', DYNAMIC_CONTENT_FILES: files},
+          {fallbackLocalesMap: {'*': 'en'}}))
+          .toEqual(['https://dyn/l/en.json']);
+        expect(warn).toHaveBeenCalledTimes(1);
+      } finally {
+        warn.mockRestore();
+      }
     });
   });
 });

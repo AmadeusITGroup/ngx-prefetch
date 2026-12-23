@@ -36,8 +36,11 @@
         "default": "{STATICS_FULL_PATH}"
       },
       "localizationPattern": {
-        "type": "string",
-        "description": "Pattern for the path of the localization file. By default, the pattern corresponds to the JSON file in a folder called localizations.",
+        "oneOf": [
+          { "type": "string" },
+          { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+        ],
+        "description": "Pattern (or list of patterns) for the path of the localization files. By default, the pattern corresponds to the JSON file in a folder called localizations.",
         "default": "localizations/${language}.json"
       },
       "fallbackLocalesMap": {
